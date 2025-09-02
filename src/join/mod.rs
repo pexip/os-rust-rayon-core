@@ -135,6 +135,7 @@ where
         // long enough.
         let job_b = StackJob::new(call_b(oper_b), SpinLatch::new(worker_thread));
         let job_b_ref = job_b.as_job_ref();
+        let job_b_id = job_b_ref.id();
         worker_thread.push(job_b_ref);
 
         // Execute task a; hopefully b gets stolen in the meantime.
@@ -150,23 +151,21 @@ where
         // pushed on top of it in the stack, and we will have to pop
         // those off to get to it.
         while !job_b.latch.probe() {
-            if let Some(job) = worker_thread.take_local_job() {
-                if job == job_b_ref {
-                    // Found it! Let's run it.
-                    //
-                    // Note that this could panic, but it's ok if we unwind here.
-                    let result_b = job_b.run_inline(injected);
-                    return (result_a, result_b);
-                } else {
-                    worker_thread.execute(job);
-                }
-            } else {
+            let Some(job) = worker_thread.take_local_job() else {
                 // Local deque is empty. Time to steal from other
                 // threads.
                 worker_thread.wait_until(&job_b.latch);
                 debug_assert!(job_b.latch.probe());
                 break;
+            };
+            if job_b_id == job.id() {
+                // Found it! Let's run it.
+                //
+                // Note that this could panic, but it's ok if we unwind here.
+                let result_b = job_b.run_inline(injected);
+                return (result_a, result_b);
             }
+            worker_thread.execute(job);
         }
 
         (result_a, job_b.into_result())
