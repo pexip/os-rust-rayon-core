@@ -1,3 +1,9 @@
+rust-rayon-core (1.13.0-1+deb14u0+pexip25u1) pexip-trixie; urgency=medium
+
+  * Backport from forky to support backport of rpds-py.
+
+ -- Mark Hymers <mark.hymers@pexip.com>  Fri, 11 Dec 2026 16:43:17 +0000
+
 rust-rayon-core (1.13.0-1) unstable; urgency=medium
 
   * Team upload.
